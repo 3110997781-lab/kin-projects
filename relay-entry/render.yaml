@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kin-relay-entry
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node relay.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: UUID
+        sync: false
+      - key: WS_PATH
+        sync: false
+      - key: ADMIN_SECRET
+        sync: false
+      - key: UR_HOST
+        sync: false
+      - key: UR_PORT
+        sync: false
