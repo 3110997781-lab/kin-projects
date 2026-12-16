@@ -101,13 +101,17 @@ class WsParser {
   }
 }
 
-// ---- outbound dial: via UR https proxy (TLS + CONNECT) or direct ----
+// ---- outbound dial: via UR https proxy (TLS + CONNECT) only ----
+// Fail closed: with no UR exit configured (e.g. after a Render free-tier
+// sleep/restart wipes the in-memory config), refuse the connection instead
+// of dialing direct. Direct fallback would silently move the exit IP to the
+// Render datacenter and break the pinned-residential-exit discipline.
+// Boot persistence: set UR_HOST/UR_PORT env vars on the service to the bound
+// exit so a restart restores it without waiting for the patrol re-push.
 function dialTarget(host, port) {
   return new Promise((resolve, reject) => {
     if (!urHost || !urPort) {
-      const s = net.connect(port, host, () => resolve(s));
-      s.on('error', reject);
-      return;
+      return reject(new Error('no UR exit configured (fail closed)'));
     }
     const s = tls.connect({ host: urHost, port: urPort, servername: urHost }, () => {
       s.write(`CONNECT ${host}:${port} HTTP/1.1\r\nHost: ${host}:${port}\r\n\r\n`);
