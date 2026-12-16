@@ -20,6 +20,16 @@ const uuidBuf = UUID ? uuidBytes(UUID) : null;
 
 const server = http.createServer((req, res) => {
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
+  if (req.url.startsWith('/admin/set')) {
+    if (!ADMIN_SECRET || req.headers.authorization !== 'Bearer ' + ADMIN_SECRET) {
+      res.writeHead(401); return res.end('unauthorized');
+    }
+    const u = new URL(req.url, 'http://x');
+    urHost = u.searchParams.get('h') || '';
+    urPort = parseInt(u.searchParams.get('p') || '0', 10);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true, set: !!urHost, ur_port: urPort }));
+  }
   if (req.url === '/admin/config') {
     if (!ADMIN_SECRET || req.headers.authorization !== 'Bearer ' + ADMIN_SECRET) {
       res.writeHead(401); return res.end('unauthorized');
